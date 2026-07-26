@@ -1,0 +1,42 @@
+# === Secrets: never commit ===
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+
+# Credentials and keys
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*credentials*.json
+*.token
+.restic-pass
+secrets/
+
+# Cloudflare tunnel credentials
+cert.pem
+*.json.tunnel
+.cloudflared/
+
+# === Runtime data: not configuration ===
+*/data/
+*/mysql/
+*/redis/
+*/postgres/
+*/beszel_data/
+*/beszel_agent_data/
+*_data/
+
+# === Local noise ===
+*.log
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

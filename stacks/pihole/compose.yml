@@ -1,0 +1,22 @@
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    hostname: pihole
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      # Admin UI on localhost only — reach it via the reverse proxy,
+      # or bind to the LAN interface if you want direct access:
+      #   - "192.168.*.*:8080:80"
+      - "127.0.0.1:8080:80"
+    environment:
+      TZ: ${TZ}
+      # Read from .env — never hardcode the password here
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      # Required because Docker bridge NAT makes LAN queries appear
+      # to originate from a non-local subnet, which Pi-hole would refuse
+      FTLCONF_dns_listeningMode: 'all'
+    volumes:
+      - ./data:/etc/pihole

@@ -1,0 +1,23 @@
+services:
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      # Full control of the Docker daemon — equivalent to root on the host
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_CLEANUP: "true"           # remove superseded images
+      WATCHTOWER_SCHEDULE: "0 0 4 * * *"   # 04:00 daily (6-field cron)
+      WATCHTOWER_INCLUDE_STOPPED: "false"
+      # Only touch containers explicitly opted in via label. Recommended:
+      # it keeps databases out of the automatic-update path.
+      WATCHTOWER_LABEL_ENABLE: "true"
+
+# Opt a container in by labelling it:
+#   labels:
+#     com.centurylinklabs.watchtower.enable: "true"
+#
+# WARNING: automatic updates without tested backups is the dangerous
+# combination. An unattended major-version bump that migrates a database
+# schema cannot be undone by rolling the image back. See docs/05-maintenance.md.

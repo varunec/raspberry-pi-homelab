@@ -1,0 +1,31 @@
+services:
+  beszel:
+    image: henrygd/beszel
+    container_name: beszel
+    restart: unless-stopped
+    ports:
+      # localhost only — put it behind the reverse proxy + an identity check
+      - 127.0.0.1:8090:8090
+    volumes:
+      - ./beszel_data:/beszel_data
+
+  beszel-agent:
+    image: henrygd/beszel-agent
+    container_name: beszel-agent
+    restart: unless-stopped
+    # host networking so the agent reads real host interface/disk stats
+    # rather than the container's namespaced view
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./beszel_agent_data:/var/lib/beszel-agent
+      # Monitor extra filesystems by mounting them read-only:
+      # - /media/bulk/.beszel:/extra-filesystems/bulk:ro
+    env_file:
+      - .env
+    environment:
+      LISTEN: 45876
+      # KEY and TOKEN come from .env — both are credentials, keep them out of git
+      KEY: ${BESZEL_KEY}
+      TOKEN: ${BESZEL_TOKEN}
+      HUB_URL: ${BESZEL_HUB_URL}
