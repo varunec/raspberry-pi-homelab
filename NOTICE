@@ -1,0 +1,41 @@
+NOTICE
+======
+
+Copyright (c) 2026 Varun Kumar
+
+The documentation in this repository is licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0). The full license text is in
+the LICENSE file, and also at:
+
+  https://creativecommons.org/licenses/by/4.0/legalcode
+
+
+THIRD-PARTY CONTENT
+-------------------
+
+The Docker Compose files under stacks/ are adapted from the upstream example
+configurations published by each respective project:
+
+  * Immich       — https://github.com/immich-app/immich
+  * ownCloud     — https://github.com/owncloud/docs-server
+  * Pi-hole      — https://github.com/pi-hole/docker-pi-hole
+  * Beszel       — https://github.com/henrygd/beszel
+  * Watchtower   — https://github.com/nicholas-fedor/watchtower
+
+Those upstream files retain their original licenses and copyright, which belong
+to their respective authors. This repository claims no ownership over them. The
+annotations, modifications, and surrounding documentation are offered under
+CC BY 4.0 as described above.
+
+
+NO WARRANTY
+-----------
+
+This documentation describes one particular system and is provided "as is",
+without warranty of any kind, express or implied. Configuration that is
+appropriate for this setup may not be appropriate or safe for yours.
+
+Review everything before applying it. In particular, generate your own
+credentials: every credential-shaped value in this repository is a placeholder,
+and any value that resembles a real secret should be treated as already
+compromised. See SECURITY.md.

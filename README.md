@@ -176,4 +176,6 @@ See [`docs/06-lessons.md`](docs/06-lessons.md) for the problems found while audi
 
 ## License
 
-Documentation released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Compose files are adapted from each project's upstream examples and carry their original licenses.
+Documentation released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — full text in [`LICENSE`](LICENSE).
+
+Compose files under [`stacks/`](stacks/) are adapted from each project's upstream examples and retain their original licenses. See [`NOTICE`](NOTICE) for attribution and the no-warranty statement.
