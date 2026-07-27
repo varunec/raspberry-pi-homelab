@@ -8,12 +8,15 @@
 | 04 | [Networking](04-networking.md) | Cloudflare Tunnel, nginx, Pi-hole DNS, Samba, firewall |
 | 05 | [Maintenance](05-maintenance.md) | Health checks, update runbook, four platform traps, backups |
 | 06 | [Lessons](06-lessons.md) | What worked, what I got wrong, priority order for fixes |
+| 07 | [Remote access](07-remote-access.md) | Reaching the Pi over SSH from anywhere, with Tailscale |
 
 Plus [`SECURITY.md`](../SECURITY.md) — what was redacted and how to handle secrets.
 
 ## Suggested reading order
 
 If you are **building something similar**: 01 → 02 → 03 → 04, then 05 before you go live.
+
+If you just want **remote SSH access to a Raspberry Pi**: [07 — Remote access](07-remote-access.md) is self-contained. It doesn't assume anything else in this repo, so you can follow it against any Pi or Linux box.
 
 If you are **here from a CV or portfolio link**: [06 — Lessons](06-lessons.md) is the most interesting, and the [architecture diagram](../README.md#architecture) gives the shape in one screen.
 
