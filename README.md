@@ -20,6 +20,8 @@ This repository documents how it is built, why each choice was made, and the ope
 | Host & container metrics | [Beszel](https://beszel.dev) | Lightweight dashboard; agent reports to a hub |
 | Remote access without port forwarding | Cloudflare Tunnel (`cloudflared`) | Outbound-only tunnel, no inbound firewall holes |
 | SSH from anywhere | [Tailscale](https://tailscale.com) | WireGuard mesh — see [the step-by-step guide](docs/07-remote-access.md) |
+| Self-hosted git | [Gitea](https://gitea.io) | Private repos on the LAN/tailnet, secrets encrypted before they land |
+| Metrics & alerting | Prometheus · Alertmanager · Grafana · cAdvisor | Alerts to a phone via ntfy — see [08](docs/08-monitoring.md) |
 | LAN file share | Samba | Simple SMB share for local devices |
 | Reverse proxy | nginx | Hostname-based routing to container ports |
 
@@ -134,7 +136,9 @@ Gen 3 is **not officially certified** by Raspberry Pi on the Pi 5 — Gen 2 is t
 │   ├── 04-networking.md    ← DNS, reverse proxy, Cloudflare Tunnel
 │   ├── 05-maintenance.md   ← the runbook: updates, reboots, firmware
 │   ├── 06-lessons.md       ← honest findings and things I got wrong
-│   └── 07-remote-access.md ← SSH from anywhere via Tailscale (standalone guide)
+│   ├── 07-remote-access.md ← SSH from anywhere via Tailscale (standalone guide)
+│   ├── 08-monitoring.md    ← Prometheus/Grafana/alerting, built alerts-first
+│   └── 09-git-secrets-and-config-backup.md  ← Gitea, SOPS+age, config snapshots
 ├── stacks/                 ← sanitised Compose files
 │   ├── immich/
 │   ├── owncloud/

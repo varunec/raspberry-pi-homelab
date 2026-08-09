@@ -91,6 +91,28 @@ Every one of those was a chance to corrupt Postgres or MariaDB mid-write. It had
 
 ---
 
+### The recurring shape: things that succeed while doing nothing
+
+Building the monitoring stack surfaced the same failure mode five separate times. In every case a command reported success, a service came up healthy, and the intended effect did not happen:
+
+| What I did | What reported | What actually happened |
+|---|---|---|
+| Set `Storage=persistent` in a `10-` journald drop-in | `systemctl restart` OK | Vendor's `40-rpi-volatile-storage.conf` sorts later and won — logs still in RAM |
+| Guarded an edit with `grep -q host-gateway` on the whole file | "already present" | Matched a *different* service's entry; the intended service never got it |
+| `D="$(grep -c X f \|\| echo 0)"` | script exits 0 | `grep -c` prints `0` **and** exits 1, so both zeros are captured → stray line → node_exporter discards the **entire** metrics file |
+| Inferred repo health from index-file mtimes | 4 repos "broken" | Debian stable's index legitimately goes weeks unchanged — all four were fine |
+| `mkdir -p /opt/…` in a script with `set -uo pipefail` (no `-e`) | script continues | `/opt` is root-owned; `mkdir` and `cd` both failed and the script wrote into `$HOME` |
+
+The common thread is that **the check and the effect were never connected**. Each guard tested something adjacent to what mattered.
+
+The habit that catches all five: after configuring something, verify the *outcome* rather than the *command's exit code*.
+
+- Not "did `systemctl restart` succeed" but "does `/var/log/journal/<machine-id>/` now exist"
+- Not "is Alertmanager healthy" but "did the message arrive on my phone"
+- Not "did the script run" but `node_textfile_scrape_error == 0`
+
+That last one is the general form: **prefer a signal produced by the system you are configuring over one produced by the tool doing the configuring.**
+
 ## The general lesson
 
 Most of these are not exotic misconfigurations. They are **defaults** — a desktop-oriented OS image, upstream example passwords, a monitoring counter nobody reads, a reboot flag that silently never fires. The system ran fine throughout; nothing was visibly broken. Everything above was found by deliberately looking, not by something failing.
@@ -117,18 +139,23 @@ Tracked honestly, because a findings list with no follow-through is just a compl
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Backups | ❌ Not started — highest priority |
+| 1 | Backups — data (photos, files, databases) | ⚠️ Partial — periodic manual copy to an external disk; databases and one user's files still uncovered |
+| 1b | Backups — configuration | ✅ Snapshot repo, mirrored off-box, secrets age-encrypted ([09](09-git-secrets-and-config-backup.md)) |
 | 2 | Database + Pi-hole credentials rotated to 32/28-char random values, moved to `.env` at mode `600` | ✅ Done |
 | 2b | Beszel agent token and Cloudflare Tunnel token | ⚠️ Pending — both require rotation in their vendor dashboards |
 | 2c | ownCloud web admin password | ⚠️ Pending — must be changed via the UI or `occ`, not env vars |
-| 3 | UPS | ❌ Not purchased |
+| 3 | UPS | ⚠️ On order — 5 V/5 A module; router already on a mini-UPS |
 | 4 | Unneeded listeners (`wayvnc`, `cups`, `exim4`, `iperf3`, `samba-ad-dc`) | ❌ Still enabled |
 | 4b | Identity check in front of admin UIs | ❌ Not configured |
-| 5 | `unattended-upgrades`, `needrestart` | ❌ Not installed |
+| 5 | `unattended-upgrades`, `needrestart` | ✅ Security-only auto-upgrades; `needrestart` in list-only mode; auto-reboot off (this host is the LAN's DNS) |
 | 6 | Host firewall | ❌ `ufw` not installed |
 | 7 | Image tag pinning | ⚠️ Partial — Immich's Postgres and Valkey pinned by digest; the rest track `latest` |
+| 8 | Monitoring and alerting | ✅ Prometheus + Alertmanager + Grafana, 12 rules, phone delivery verified ([08](08-monitoring.md)) |
+| 9 | Boot/shutdown event logging | ✅ Persistent journald, `wtmpdb`, power-event marker service |
 | — | Kernel, userland, and boot EEPROM fully updated | ✅ Done |
 | — | Broken Samba share path (`/media/album` did not exist) | ❌ Not yet corrected |
+| — | `server_name` collision between two nginx vhosts | ✅ Resolved — dead vhost disabled, relative redirects enabled |
+| — | Memory cgroup disabled, so container memory was unmeasurable | ✅ `cgroup_enable=memory` ([08](08-monitoring.md)) |
 
 ### Rotating database credentials without breaking the app
 
