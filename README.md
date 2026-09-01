@@ -22,6 +22,8 @@ This repository documents how it is built, why each choice was made, and the ope
 | SSH from anywhere | [Tailscale](https://tailscale.com) | WireGuard mesh — see [the step-by-step guide](docs/07-remote-access.md) |
 | Self-hosted git | [Gitea](https://gitea.io) | Private repos on the LAN/tailnet, secrets encrypted before they land |
 | Metrics & alerting | Prometheus · Alertmanager · Grafana · cAdvisor | Alerts to a phone via ntfy — see [08](docs/08-monitoring.md) |
+| Media library | [Jellyfin](https://jellyfin.org) + \*arr management layer | Direct-play only on a Pi 5 — see [10](docs/10-media-stack.md) |
+| Power protection | 3S Li-ion UPS module | 5V/5A, I²C telemetry — see [11](docs/11-power-and-data-backup.md) |
 | LAN file share | Samba | Simple SMB share for local devices |
 | Reverse proxy | nginx | Hostname-based routing to container ports |
 
@@ -138,7 +140,9 @@ Gen 3 is **not officially certified** by Raspberry Pi on the Pi 5 — Gen 2 is t
 │   ├── 06-lessons.md       ← honest findings and things I got wrong
 │   ├── 07-remote-access.md ← SSH from anywhere via Tailscale (standalone guide)
 │   ├── 08-monitoring.md    ← Prometheus/Grafana/alerting, built alerts-first
-│   └── 09-git-secrets-and-config-backup.md  ← Gitea, SOPS+age, config snapshots
+│   ├── 09-git-secrets-and-config-backup.md  ← Gitea, SOPS+age, config snapshots
+│   ├── 10-media-stack.md   ← Jellyfin + *arr, hardlinks, Pi 5 transcode limits
+│   └── 11-power-and-data-backup.md  ← UPS wiring, restic, backup guards
 ├── stacks/                 ← sanitised Compose files
 │   ├── immich/
 │   ├── owncloud/
@@ -162,7 +166,17 @@ Service ports on the LAN (all behind the reverse proxy externally):
 | Pi-hole DNS | 53 (tcp/udp) |
 | Portainer | 8000 / 9443 |
 | Beszel | 8090 |
+| Gitea | 3000 (SSH 2222) |
+| Jellyfin | 8096 |
+| Grafana | 3001 |
+| Prometheus | 9091 |
+| Alertmanager | 9093 |
+| cAdvisor | 8081 |
+| blackbox_exporter | 9115 |
 | nginx | 80 |
+
+The `*arr` services and download client are LAN/VPN only and deliberately
+absent from any public route — see [10 — Media stack](docs/10-media-stack.md).
 
 ---
 
@@ -170,11 +184,12 @@ Service ports on the LAN (all behind the reverse proxy externally):
 
 Everything below is verified rather than aspirational:
 
-- 12 containers running, all defined healthchecks passing
+- 26 containers running, all defined healthchecks passing
 - 0 failed systemd units
+- 11 HTTP service probes, all up; alerts delivered to a phone and verified end to end
 - NVMe at **1% wear**, 100% spare blocks, 0 media errors
 - Idle temperature ~47 °C, no throttling since boot
-- Root filesystem 30% used; bulk disk 16% used
+- Root filesystem 34% used; bulk disk 18% used
 
 See [`docs/06-lessons.md`](docs/06-lessons.md) for the problems found while auditing this — including the ones still open.
 

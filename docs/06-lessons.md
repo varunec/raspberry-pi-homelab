@@ -139,23 +139,29 @@ Tracked honestly, because a findings list with no follow-through is just a compl
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Backups — data (photos, files, databases) | ⚠️ Partial — periodic manual copy to an external disk; databases and one user's files still uncovered |
+| 1 | Backups — data (photos, files, databases) | ⚠️ Job built and its safety guards tested, but **no backup taken yet** — the destination disk lives unplugged |
 | 1b | Backups — configuration | ✅ Snapshot repo, mirrored off-box, secrets age-encrypted ([09](09-git-secrets-and-config-backup.md)) |
 | 2 | Database + Pi-hole credentials rotated to 32/28-char random values, moved to `.env` at mode `600` | ✅ Done |
 | 2b | Beszel agent token and Cloudflare Tunnel token | ⚠️ Pending — both require rotation in their vendor dashboards |
 | 2c | ownCloud web admin password | ⚠️ Pending — must be changed via the UI or `occ`, not env vars |
-| 3 | UPS | ⚠️ On order — 5 V/5 A module; router already on a mini-UPS |
+| 3 | UPS | ⚠️ 3S module fitted and powering the Pi; **I²C telemetry not yet wired**, so it still only *delays* a dirty shutdown ([11](11-power-and-data-backup.md)) |
 | 4 | Unneeded listeners (`wayvnc`, `cups`, `exim4`, `iperf3`, `samba-ad-dc`) | ❌ Still enabled |
 | 4b | Identity check in front of admin UIs | ❌ Not configured |
 | 5 | `unattended-upgrades`, `needrestart` | ✅ Security-only auto-upgrades; `needrestart` in list-only mode; auto-reboot off (this host is the LAN's DNS) |
 | 6 | Host firewall | ❌ `ufw` not installed |
 | 7 | Image tag pinning | ⚠️ Partial — Immich's Postgres and Valkey pinned by digest; the rest track `latest` |
-| 8 | Monitoring and alerting | ✅ Prometheus + Alertmanager + Grafana, 12 rules, phone delivery verified ([08](08-monitoring.md)) |
+| 8 | Monitoring and alerting | ✅ Prometheus + Alertmanager + Grafana, 15 rules, 11 service probes, phone delivery verified against a real outage ([08](08-monitoring.md)) |
 | 9 | Boot/shutdown event logging | ✅ Persistent journald, `wtmpdb`, power-event marker service |
 | — | Kernel, userland, and boot EEPROM fully updated | ✅ Done |
 | — | Broken Samba share path (`/media/album` did not exist) | ❌ Not yet corrected |
 | — | `server_name` collision between two nginx vhosts | ✅ Resolved — dead vhost disabled, relative redirects enabled |
 | — | Memory cgroup disabled, so container memory was unmeasurable | ✅ `cgroup_enable=memory` ([08](08-monitoring.md)) |
+
+### Two later lessons worth recording
+
+**A service can be uid-sensitive in a way that looks like total failure.** ownCloud runs as uid 33 and chmods its data directory at startup. After a storage migration reset ownership to uid 1000, that chmod failed with EPERM and *every* request returned 503 — with the real cause buried in the application log, not the container log. The fix was chowning **two directories**, not the 95 GB beneath them. Worth checking ownership before assuming a database or upgrade problem.
+
+**Give your monitoring `restart: always`, not `unless-stopped`.** After a clean reboot, Prometheus stayed down while everything else came back. Nothing reported it, because the thing that reports outages was the thing that was out. That is the one failure your monitoring can never tell you about — the proper fix is a dead-man's switch, an external service that alerts when your pings *stop*.
 
 ### Rotating database credentials without breaking the app
 
