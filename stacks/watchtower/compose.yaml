@@ -1,22 +1,44 @@
 services:
   watchtower:
     image: ghcr.io/nicholas-fedor/watchtower
+    # Pin the name. Watchtower replaces its own container when it updates
+    # itself, and the replacement carries none of the com.docker.compose.*
+    # labels — without this, the name drifts and Compose loses track of it.
+    # See docs/03-docker-stacks.md, "Trap: Watchtower orphans itself".
     container_name: watchtower
-    restart: unless-stopped
+    restart: always
+    env_file:
+      # Holds WATCHTOWER_NOTIFICATION_URL, which embeds the ntfy topic.
+      # Deliberately outside the stack directory, mode 600, because this
+      # compose.yaml is committed to the config-snapshot repo.
+      #   generic+https://ntfy.sh/<topic>?contenttype=text/plain&@Title=...
+      # A '@' prefix makes a query parameter an HTTP header; text/plain
+      # matters because shoutrrr defaults to JSON and ntfy would then show
+      # the raw envelope as the message body.
+      - /etc/watchtower.env
     volumes:
       # Full control of the Docker daemon — equivalent to root on the host
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      WATCHTOWER_CLEANUP: "true"           # remove superseded images
-      WATCHTOWER_SCHEDULE: "0 0 4 * * *"   # 04:00 daily (6-field cron)
-      WATCHTOWER_INCLUDE_STOPPED: "false"
-      # Only touch containers explicitly opted in via label. Recommended:
-      # it keeps databases out of the automatic-update path.
-      WATCHTOWER_LABEL_ENABLE: "true"
+      TZ: Asia/Kolkata
+      # Delete the superseded image after each successful update. Its
+      # absence went unnoticed for months and left 93 dangling images
+      # totalling 41.7 GB on the root filesystem.
+      WATCHTOWER_CLEANUP: "true"
+      # Report every session, not only failures — otherwise containers are
+      # replaced silently and you find out by noticing a version changed.
+      WATCHTOWER_NOTIFICATION_REPORT: "true"
+      WATCHTOWER_NOTIFICATIONS_LEVEL: info
+      # With no schedule set, the 24h interval counts from container start,
+      # so recreating the container moves the daily run time. To pin it:
+      #   WATCHTOWER_SCHEDULE: "0 0 4 * * *"   # 04:00 daily, 6-field cron
 
-# Opt a container in by labelling it:
+# Consider also, for a stateful stack:
+#   WATCHTOWER_LABEL_ENABLE: "true"   # only update containers that opt in
+# then label each one:
 #   labels:
 #     com.centurylinklabs.watchtower.enable: "true"
+# This keeps databases out of the automatic-update path.
 #
 # WARNING: automatic updates without tested backups is the dangerous
 # combination. An unattended major-version bump that migrates a database

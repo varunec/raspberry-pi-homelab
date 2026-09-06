@@ -77,20 +77,52 @@ This is a genuine trade-off, not a free win:
 - ❌ Combined with `:latest` tags, a breaking upstream release can be deployed while you sleep
 - ❌ **Automatic updates without tested backups is the dangerous combination.** An unattended major version bump that migrates a database schema is not reversible by rolling the image back.
 
-If you run it, pin the tags that matter (databases especially) and schedule it:
+If you run it, pin the tags that matter (databases especially), and make it report what it did:
 
 ```yaml
 services:
   watchtower:
     image: ghcr.io/nicholas-fedor/watchtower
-    restart: unless-stopped
+    container_name: watchtower     # see the trap below — do not omit this
+    restart: always
+    env_file:
+      # Holds WATCHTOWER_NOTIFICATION_URL, which contains the ntfy topic.
+      # Kept out of compose.yaml because compose.yaml gets backed up.
+      - /etc/watchtower.env
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      WATCHTOWER_CLEANUP: "true"          # remove old images
-      WATCHTOWER_SCHEDULE: "0 0 4 * * *"  # 04:00 daily
-      WATCHTOWER_INCLUDE_STOPPED: "false"
+      TZ: Asia/Kolkata
+      WATCHTOWER_CLEANUP: "true"              # delete the superseded image
+      WATCHTOWER_NOTIFICATION_REPORT: "true"  # report every session, not just failures
+      WATCHTOWER_NOTIFICATIONS_LEVEL: info
 ```
+
+Notifications go to ntfy through shoutrrr's generic driver, where a `@` prefix on a query parameter becomes an HTTP header:
+
+```
+generic+https://ntfy.sh/<topic>?contenttype=text/plain&@Title=Watchtower&@Tags=whale
+```
+
+`contenttype=text/plain` matters — the default is JSON, and ntfy would render the raw JSON envelope as the notification body.
+
+### Trap: Watchtower orphans itself from Compose
+
+**Watchtower updates itself by replacing its own container**, and the replacement is created by Watchtower rather than Compose. It therefore carries none of the `com.docker.compose.*` labels.
+
+The consequence is quiet and lasting: `docker compose ps` reports nothing while Watchtower is plainly running, and `compose.yaml` stops having any effect. Edits to it appear to succeed and change nothing — what runs is whatever was passed at first launch. On this host that hid a missing `WATCHTOWER_CLEANUP` for months, until 93 dangling images had accumulated to 41.7 GB.
+
+Check ownership rather than assuming it:
+
+```bash
+docker inspect watchtower --format '{{index .Config.Labels "com.docker.compose.project"}}'
+```
+
+Empty output means Compose is not managing it. Recover with `docker stop watchtower && docker rm watchtower`, then `docker compose up -d`. Pinning `container_name` keeps the name stable across the recreate, which matters if cAdvisor series or alert rules reference it.
+
+`WATCHTOWER_CLEANUP` is worth setting on day one for the same reason: on a Pi booting from a modest NVMe, a stack this size accumulates tens of gigabytes of superseded layers well before anyone thinks to look.
+
+One scheduling note: with no `WATCHTOWER_SCHEDULE`, the poll interval counts 24 h **from container start**, so recreating it moves the daily run time. Set a 6-field cron (`WATCHTOWER_SCHEDULE: "0 0 4 * * *"`) if you need it pinned to a specific hour.
 
 ## Portainer — container UI
 

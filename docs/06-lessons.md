@@ -156,12 +156,27 @@ Tracked honestly, because a findings list with no follow-through is just a compl
 | — | Broken Samba share path (`/media/album` did not exist) | ❌ Not yet corrected |
 | — | `server_name` collision between two nginx vhosts | ✅ Resolved — dead vhost disabled, relative redirects enabled |
 | — | Memory cgroup disabled, so container memory was unmeasurable | ✅ `cgroup_enable=memory` ([08](08-monitoring.md)) |
+| — | Watchtower orphaned from Compose by its own self-updates; no image cleanup | ✅ Reclaimed under Compose with a pinned `container_name`; `WATCHTOWER_CLEANUP` on, 41.7 GB of dangling images pruned, session reports now sent to the phone |
 
-### Two later lessons worth recording
+### Three later lessons worth recording
 
 **A service can be uid-sensitive in a way that looks like total failure.** ownCloud runs as uid 33 and chmods its data directory at startup. After a storage migration reset ownership to uid 1000, that chmod failed with EPERM and *every* request returned 503 — with the real cause buried in the application log, not the container log. The fix was chowning **two directories**, not the 95 GB beneath them. Worth checking ownership before assuming a database or upgrade problem.
 
 **Give your monitoring `restart: always`, not `unless-stopped`.** After a clean reboot, Prometheus stayed down while everything else came back. Nothing reported it, because the thing that reports outages was the thing that was out. That is the one failure your monitoring can never tell you about — the proper fix is a dead-man's switch, an external service that alerts when your pings *stop*.
+
+**A container can outlive the Compose file that describes it.** Watchtower updates *itself* by replacing its own container. The replacement is created by Watchtower, not by Compose, so it inherits none of the `com.docker.compose.*` labels. After nine self-updates, `docker compose ps` in the stack directory printed an empty table while a healthy Watchtower was plainly running — and `compose.yaml` had been inert for months. Editing it changed nothing; what actually ran was whatever had been passed at first launch.
+
+That is how a missing `WATCHTOWER_CLEANUP` went unnoticed long enough to leave **93 dangling images and 41.7 GB** on the root filesystem, which fell from 39% to 18% once pruned.
+
+Detection is one command:
+
+```bash
+docker inspect <name> --format '{{index .Config.Labels "com.docker.compose.project"}}'
+```
+
+Empty output means Compose does not own that container, whatever the directory layout implies. The fix is to remove it and `docker compose up -d`. Pin `container_name` while you are there, so the name stays stable for anything keying on it — cAdvisor series and alert rules both do.
+
+It is the same shape as the five above: the file existed, every command succeeded, and the effect never happened. Worth running that inspect against any long-lived container you believe Compose manages.
 
 ### Rotating database credentials without breaking the app
 

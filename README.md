@@ -189,7 +189,8 @@ Everything below is verified rather than aspirational:
 - 11 HTTP service probes, all up; alerts delivered to a phone and verified end to end
 - NVMe at **1% wear**, 100% spare blocks, 0 media errors
 - Idle temperature ~47 °C, no throttling since boot
-- Root filesystem 34% used; bulk disk 18% used
+- Root filesystem 18% used; bulk disk 20% used
+- Host fully patched — kernel, userland and boot EEPROM all current
 
 See [`docs/06-lessons.md`](docs/06-lessons.md) for the problems found while auditing this — including the ones still open.
 
