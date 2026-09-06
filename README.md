@@ -156,24 +156,12 @@ Gen 3 is **not officially certified** by Raspberry Pi on the Pi 5 — Gen 2 is t
 
 ## Quick reference
 
-Service ports on the LAN (all behind the reverse proxy externally):
-
-| Service | Port |
-|---|---|
-| Immich | 2283 |
-| ownCloud | 9090 |
-| Pi-hole admin | 8080 |
-| Pi-hole DNS | 53 (tcp/udp) |
-| Portainer | 8000 / 9443 |
-| Beszel | 8090 |
-| Gitea | 3000 (SSH 2222) |
-| Jellyfin | 8096 |
-| Grafana | 3001 |
-| Prometheus | 9091 |
-| Alertmanager | 9093 |
-| cAdvisor | 8081 |
-| blackbox_exporter | 9115 |
-| nginx | 80 |
+Each service listens on its own loopback port and is reached by hostname
+through the reverse proxy. The specific port assignments are deliberately
+not published here — on a host without a firewall, a complete port map is
+reconnaissance rather than documentation, as [`SECURITY.md`](SECURITY.md)
+argues. Every stack file under [`stacks/`](stacks/) shows the binding it
+uses, which is the part worth copying.
 
 The `*arr` services and download client are LAN/VPN only and deliberately
 absent from any public route — see [10 — Media stack](docs/10-media-stack.md).
